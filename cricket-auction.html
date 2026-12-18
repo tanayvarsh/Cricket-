@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>5v5 Cricket Auction</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #162032;
+    --border: #2a3954;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --wa: #25D366;
+    --danger: #ef4444;
+    --gold: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; max-width: 480px; margin: 0 auto; line-height: 1.4; }
+  .header { text-align: center; margin-bottom: 14px; }
+  .header h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase; }
+  .header p { font-size: 0.78rem; color: var(--muted); }
+
+  .teams-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .team-box { background: var(--panel); border: 2px solid var(--border); border-radius: 12px; padding: 10px; }
+  .team-box.active { border-color: var(--accent); box-shadow: 0 0 14px rgba(16, 185, 129, 0.25); }
+  .team-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.9rem; }
+  .budget { color: var(--gold); font-size: 1.05rem; }
+  .slots { display: flex; gap: 4px; margin-top: 6px; font-size: 0.7rem; }
+  .pill { background: #0b1120; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+  .pill.full { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+  .log { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 7px 10px; font-size: 0.78rem; color: #cbd5e1; text-align: center; margin-bottom: 12px; }
+
+  .card { background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%); border: 1px solid var(--border); border-radius: 16px; padding: 18px 14px; text-align: center; margin-bottom: 12px; position: relative; }
+  .counter { position: absolute; top: 10px; right: 12px; font-size: 0.72rem; color: var(--muted); background: #0b1120; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .badge-BAT { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #3b82f6; }
+  .badge-AR { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+  .badge-BOWL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+  .p-name { font-size: 1.55rem; font-weight: 800; margin-bottom: 2px; }
+  .p-style { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; }
+
+  .bid-box { background: #0b1120; border-radius: 12px; padding: 10px; border: 1px solid var(--border); }
+  .bid-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .bid-val { font-size: 1.9rem; font-weight: 800; color: var(--accent); }
+  .bid-who { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; margin-top: 2px; }
+
+  .controls { background: var(--panel); border-radius: 14px; padding: 14px; border: 1px solid var(--border); margin-bottom: 14px; }
+  .turn-txt { text-align: center; font-weight: 700; font-size: 0.95rem; margin-bottom: 10px; color: var(--accent); }
+  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  button { border: none; border-radius: 10px; padding: 13px 6px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-bid { background: #2a3954; color: #fff; }
+  .btn-bid:active:not(:disabled) { background: var(--accent); color: #064e3b; }
+  .btn-pass { width: 100%; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid var(--danger); }
+  .btn-pass:active { background: var(--danger); color: #fff; }
+
+  .share-box { background: rgba(37, 211, 102, 0.12); border: 1px solid var(--wa); border-radius: 14px; padding: 14px; text-align: center; margin-bottom: 14px; }
+  .share-box p { font-size: 0.85rem; margin-bottom: 10px; color: #f8fafc; }
+  .btn-wa { width: 100%; background: var(--wa); color: #052e16; font-size: 1rem; padding: 14px; font-weight: 800; }
+  .btn-copy { width: 100%; background: transparent; color: var(--muted); font-size: 0.8rem; margin-top: 8px; padding: 6px; text-decoration: underline; }
+
+  .rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .roster-col { background: var(--panel); border-radius: 12px; padding: 10px; border: 1px solid var(--border); }
+  .roster-col h3 { font-size: 0.85rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 8px; color: #e2e8f0; }
+  .r-item { display: flex; justify-content: space-between; font-size: 0.76rem; padding: 5px 0; border-bottom: 1px dashed #2a3954; }
+  .r-item:last-child { border-bottom: none; }
+  .empty { color: var(--muted); font-style: italic; font-size: 0.74rem; padding: 5px 0; }
+
+  .setup { background: var(--panel); padding: 18px; border-radius: 14px; border: 1px solid var(--border); }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input { width: 100%; padding: 11px; margin-bottom: 14px; border-radius: 8px; border: 1px solid var(--border); background: #0b1120; color: #fff; font-size: 1rem; }
+  .btn-start { width: 100%; background: var(--accent); color: #052e16; font-size: 1.05rem; padding: 14px; font-weight: 800; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🏏 5v5 Cricket Auction</h1>
+    <p>2 BAT • 1 AR • 2 BOWL | $100 Budget</p>
+  </div>
+
+  <div id="app"></div>
+
+<script>
+const PLAYERS = [
+  { id: 0, name: "Virat Kohli", role: "BAT", style: "Right-Hand Bat" },
+  { id: 1, name: "Jasprit Bumrah", role: "BOWL", style: "Right-Arm Fast" },
+  { id: 2, name: "Hardik Pandya", role: "AR", style: "Pace All-Rounder" },
+  { id: 3, name: "Rohit Sharma", role: "BAT", style: "Right-Hand Bat" },
+  { id: 4, name: "Rashid Khan", role: "BOWL", style: "Leg-Spin" },
+  { id: 5, name: "Travis Head", role: "BAT", style: "Left-Hand Bat" },
+  { id: 6, name: "Ben Stokes", role: "AR", style: "Pace All-Rounder" },
+  { id: 7, name: "Pat Cummins", role: "BOWL", style: "Right-Arm Fast" },
+  { id: 8, name: "Suryakumar Yadav", role: "BAT", style: "Right-Hand Bat" },
+  { id: 9, name: "Ravindra Jadeja", role: "AR", style: "Spin All-Rounder" },
+  { id: 10, name: "Mitchell Starc", role: "BOWL", style: "Left-Arm Fast" },
+  { id: 11, name: "Heinrich Klaasen", role: "BAT", style: "WK-Batsman" },
+  { id: 12, name: "Trent Boult", role: "BOWL", style: "Left-Arm Fast" },
+  { id: 13, name: "Glenn Maxwell", role: "AR", style: "Spin All-Rounder" },
+  { id: 14, name: "Babar Azam", role: "BAT", style: "Right-Hand Bat" },
+  { id: 15, name: "Kuldeep Yadav", role: "BOWL", style: "Left-Arm Wrist Spin" },
+  { id: 16, name: "Jos Buttler", role: "BAT", style: "WK-Batsman" },
+  { id: 17, name: "Kagiso Rabada", role: "BOWL", style: "Right-Arm Fast" },
+  { id: 18, name: "Shubman Gill", role: "BAT", style: "Right-Hand Bat" },
+  { id: 19, name: "Arshdeep Singh", role: "BOWL", style: "Left-Arm Fast" }
+];
+
+const LIMITS = { BAT: 2, AR: 1, BOWL: 2 };
+
+let state = {
+  started: false,
+  names: ["Manager 1", "Manager 2"],
+  budgets: [100, 100],
+  rosters: [[], []],
+  order: [],
+  idx: 0,
+  curBid: 0,
+  highBidder: null,
+  turn: 0,
+  turnMoved: false,
+  lastEvent: "Auction ready!",
+  finished: false
+};
+
+function loadState() {
+  const hash = window.location.hash.slice(1);
+  if (hash) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(atob(hash)));
+      state = Object.assign({}, state, decoded, { turnMoved: false });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+function getShareUrl() {
+  const clean = Object.assign({}, state, { turnMoved: false });
+  const encoded = btoa(encodeURIComponent(JSON.stringify(clean)));
+  return window.location.href.split('#')[0] + '#' + encoded;
+}
+
+function roleCount(tIdx, role) {
+  return state.rosters[tIdx].filter(item => PLAYERS[item.id].role === role).length;
+}
+
+function needsRole(tIdx, role) {
+  return roleCount(tIdx, role) < LIMITS[role];
+}
+
+function maxAllowedBid(tIdx) {
+  const slotsLeft = 5 - state.rosters[tIdx].length;
+  if (slotsLeft <= 0) return 0;
+  return state.budgets[tIdx] - (slotsLeft - 1);
+}
+
+function startGame() {
+  const n1 = document.getElementById('p1').value.trim() || "Manager 1";
+  const n2 = document.getElementById('p2').value.trim() || "Manager 2";
+  const order = PLAYERS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  state = {
+    started: true,
+    names: [n1, n2],
+    budgets: [100, 100],
+    rosters: [[], []],
+    order: order,
+    idx: 0,
+    curBid: 0,
+    highBidder: null,
+    turn: 0,
+    turnMoved: false,
+    lastEvent: n1 + " opens the bidding!",
+    finished: false
+  };
+  advanceIfAutoAssigned();
+  render();
+}
+
+function advanceIfAutoAssigned() {
+  while (state.idx < state.order.length) {
+    if (state.rosters[0].length === 5 && state.rosters[1].length === 5) {
+      state.finished = true;
+      state.lastEvent = "Both 5-player squads are complete!";
+      return;
+    }
+    const p = PLAYERS[state.order[state.idx]];
+    const need0 = needsRole(0, p.role);
+    const need1 = needsRole(1, p.role);
+
+    if (!need0 && !need1) {
+      state.lastEvent = p.name + " (" + p.role + ") skipped — both teams full at " + p.role + ".";
+      state.idx++;
+    } else if (need0 && !need1 && state.highBidder === null) {
+      const price = Math.min(2, maxAllowedBid(0));
+      state.rosters[0].push({ id: p.id, price: price });
+      state.budgets[0] -= price;
+      state.lastEvent = p.name + " auto-assigned to " + state.names[0] + " for $" + price + " (" + state.names[1] + " full at " + p.role + ").";
+      state.idx++;
+      state.turn = 0;
+    } else if (!need0 && need1 && state.highBidder === null) {
+      const price = Math.min(2, maxAllowedBid(1));
+      state.rosters[1].push({ id: p.id, price: price });
+      state.budgets[1] -= price;
+      state.lastEvent = p.name + " auto-assigned to " + state.names[1] + " for $" + price + " (" + state.names[0] + " full at " + p.role + ").";
+      state.idx++;
+      state.turn = 1;
+    } else {
+      if (!need0) state.turn = 1;
+      if (!need1) state.turn = 0;
+      break;
+    }
+  }
+  if (state.idx >= state.order.length || (state.rosters[0].length === 5 && state.rosters[1].length === 5)) {
+    state.finished = true;
+  }
+}
+
+function placeBid(amount) {
+  const p = PLAYERS[state.order[state.idx]];
+  state.curBid = amount;
+  state.highBidder = state.turn;
+  state.lastEvent = state.names[state.turn] + " bid $" + amount + " on " + p.name + ".";
+  state.turn = 1 - state.turn;
+  state.turnMoved = true;
+  render();
+}
+
+function passTurn() {
+  const p = PLAYERS[state.order[state.idx]];
+  if (state.highBidder === null) {
+    if (state.lastEvent.indexOf("passed opening bid") !== -1) {
+      state.lastEvent = "Both managers passed on " + p.name + " (Unsold).";
+      state.idx++;
+      state.curBid = 0;
+      state.highBidder = null;
+      state.turn = 1 - state.turn;
+      advanceIfAutoAssigned();
+    } else {
+      state.lastEvent = state.names[state.turn] + " passed opening bid on " + p.name + ".";
+      state.turn = 1 - state.turn;
+    }
+  } else {
+    const winner = state.highBidder;
+    state.rosters[winner].push({ id: p.id, price: state.curBid });
+    state.budgets[winner] -= state.curBid;
+    state.lastEvent = "SOLD! " + p.name + " goes to " + state.names[winner] + " for $" + state.curBid + ".";
+    state.idx++;
+    state.curBid = 0;
+    state.highBidder = null;
+    state.turn = 1 - winner;
+    advanceIfAutoAssigned();
+  }
+  state.turnMoved = true;
+  render();
+}
+
+function shareWhatsApp() {
+  const url = getShareUrl();
+  const nextPlayer = state.names[state.turn];
+  const msg = state.finished
+    ? "🏏 Our 5v5 Cricket Auction is COMPLETE! Check out our final teams:\n" + url
+    : "🏏 Cricket Auction: " + state.lastEvent + "\n\n👉 Your turn, " + nextPlayer + "! Tap to bid:\n" + url;
+  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(getShareUrl());
+  alert("Game link copied! Paste it into WhatsApp.");
+}
+
+function resetGame() {
+  window.location.hash = "";
+  state.started = false;
+  render();
+}
+
+function renderTeamBox(tIdx) {
+  const isTurn = !state.finished && state.turn === tIdx;
+  const bat = roleCount(tIdx, 'BAT');
+  const ar = roleCount(tIdx, 'AR');
+  const bowl = roleCount(tIdx, 'BOWL');
+  return '<div class="team-box ' + (isTurn ? 'active' : '') + '">' +
+    '<div class="team-top"><span>' + state.names[tIdx] + '</span><span class="budget">$' + state.budgets[tIdx] + '</span></div>' +
+    '<div class="slots">' +
+      '<span class="pill ' + (bat===2?'full':'') + '">BAT ' + bat + '/2</span>' +
+      '<span class="pill ' + (ar===1?'full':'') + '">AR ' + ar + '/1</span>' +
+      '<span class="pill ' + (bowl===2?'full':'') + '">BOWL ' + bowl + '/2</span>' +
+    '</div></div>';
+}
+
+function renderRoster(tIdx) {
+  const items = state.rosters[tIdx].map(item => {
+    const p = PLAYERS[item.id];
+    return '<div class="r-item"><span><b>' + p.role + '</b> ' + p.name + '</span><span>$' + item.price + '</span></div>';
+  }).join('');
+  const emptyCount = 5 - state.rosters[tIdx].length;
+  const empties = Array(emptyCount).fill('<div class="empty">Open slot...</div>').join('');
+  return '<div class="roster-col"><h3>' + state.names[tIdx] + ' (' + state.rosters[tIdx].length + '/5)</h3>' + items + empties + '</div>';
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!state.started) {
+    app.innerHTML = '<div class="setup">' +
+      '<label>Manager 1 (You)</label><input id="p1" placeholder="Enter your name" value="Player 1">' +
+      '<label>Manager 2 (Friend)</label><input id="p2" placeholder="Enter friend name" value="Player 2">' +
+      '<button class="btn-start" onclick="startGame()">Start Auction</button>' +
+    '</div>';
+    return;
+  }
+
+  let centerHTML = '';
+  if (state.finished) {
+    centerHTML = '<div class="card">' +
+      '<div class="badge badge-AR">Auction Complete</div>' +
+      '<div class="p-name">Squads Locked! 🏆</div>' +
+      '<div class="p-style">Compare your 5-a-side teams below & decide who built the better XI!</div>' +
+    '</div>' +
+    '<div class="share-box">' +
+      '<p>Send the final squads to your friend on WhatsApp:</p>' +
+      '<button class="btn-wa" onclick="shareWhatsApp()">📲 Share Final Teams on WhatsApp</button>' +
+      '<button class="btn-copy" onclick="copyLink()">Copy link manually</button>' +
+      '<button class="btn-copy" onclick="resetGame()">Start New Auction</button>' +
+    '</div>';
+  } else {
+    const p = PLAYERS[state.order[state.idx]];
+    const maxBid = maxAllowedBid(state.turn);
+    const minBid = state.curBid === 0 ? 2 : state.curBid + 1;
+    const b1 = minBid;
+    const b2 = minBid + 2;
+    const b3 = minBid + 5;
+    const roleLabel = p.role === 'BAT' ? 'Batsman' : (p.role === 'AR' ? 'All-Rounder' : 'Bowler');
+
+    let actionArea = '';
+    if (state.turnMoved) {
+      actionArea = '<div class="share-box">' +
+        '<p>✅ Move locked! Send this link to <b>' + state.names[state.turn] + '</b>:</p>' +
+        '<button class="btn-wa" onclick="shareWhatsApp()">📲 Send Turn to ' + state.names[state.turn] + '</button>' +
+        '<button class="btn-copy" onclick="copyLink()">Or copy link manually</button>' +
+      '</div>';
+    } else {
+      actionArea = '<div class="controls">' +
+        '<div class="turn-txt">👉 ' + state.names[state.turn] + "\'s Turn (Max Bid: $" + maxBid + ')</div>' +
+        '<div class="btn-grid">' +
+          '<button class="btn-bid" ' + (b1 > maxBid ? 'disabled' : '') + ' onclick="placeBid(' + b1 + ')">Bid $' + b1 + '</button>' +
+          '<button class="btn-bid" ' + (b2 > maxBid ? 'disabled' : '') + ' onclick="placeBid(' + b2 + ')">Bid $' + b2 + '</button>' +
+          '<button class="btn-bid" ' + (b3 > maxBid ? 'disabled' : '') + ' onclick="placeBid(' + b3 + ')">Bid $' + b3 + '</button>' +
+        '</div>' +
+        '<button class="btn-pass" onclick="passTurn()">' + (state.highBidder === null ? 'Pass (Skip Player)' : 'Fold (Let ' + state.names[state.highBidder] + ' Win)') + '</button>' +
+      '</div>';
+    }
+
+    centerHTML = '<div class="card">' +
+      '<div class="counter">Player ' + (state.idx + 1) + ' / ' + PLAYERS.length + '</div>' +
+      '<div class="badge badge-' + p.role + '">' + roleLabel + '</div>' +
+      '<div class="p-name">' + p.name + '</div>' +
+      '<div class="p-style">' + p.style + '</div>' +
+      '<div class="bid-box">' +
+        '<div class="bid-lbl">' + (state.curBid === 0 ? 'Starting Bid' : 'Current High Bid') + '</div>' +
+        '<div class="bid-val">$' + (state.curBid === 0 ? 2 : state.curBid) + '</div>' +
+        '<div class="bid-who">' + (state.highBidder === null ? 'No bids yet' : 'Held by ' + state.names[state.highBidder]) + '</div>' +
+      '</div>' +
+    '</div>' + actionArea;
+  }
+
+  app.innerHTML = '<div class="teams-bar">' + renderTeamBox(0) + renderTeamBox(1) + '</div>' +
+    '<div class="log">📢 ' + state.lastEvent + '</div>' +
+    centerHTML +
+    '<div class="rosters">' + renderRoster(0) + renderRoster(1) + '</div>';
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
